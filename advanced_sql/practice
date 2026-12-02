@@ -1,0 +1,58 @@
+WITH q1_jobs AS (
+    SELECT
+        *
+    FROM
+        january_job
+
+    UNION ALL
+
+    SELECT
+        *
+    FROM
+        february_job
+
+    UNION ALL
+
+    SELECT
+        *
+    FROM
+        march_job
+),
+company_activity AS (
+    SELECT
+        company_id,
+        CASE
+            WHEN COUNT(job_id) < 5 THEN 'Tuyển ít'
+            WHEN COUNT(job_id) BETWEEN 5 AND 20 THEN 'Tuyển vừa'
+            ELSE 'Tuyển mạnh'
+        END AS recruit_needs
+    FROM
+        q1_jobs
+    GROUP BY
+        company_id
+)
+
+SELECT
+    ca.recruit_needs,
+    COUNT(DISTINCT q1_jobs.company_id) AS company_count,
+    COUNT(q1_jobs.job_id) AS job_count,
+    ROUND(AVG(q1_jobs.salary_year_avg),0) AS avg_salary
+FROM
+    q1_jobs
+INNER JOIN
+    company_activity AS ca
+    ON q1_jobs.company_id = ca.company_id
+WHERE
+    q1_jobs.job_title_short = 'Data Analyst'
+    AND q1_jobs.salary_year_avg > (
+        SELECT
+                AVG(salary_year_avg)
+        FROM
+                q1_jobs
+        WHERE
+                job_title_short = 'Data Analyst'
+    )
+GROUP BY
+    ca.recruit_needs
+ORDER BY
+    avg_salary DESC;
